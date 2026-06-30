@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Split PDF — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <style>
+    .split-mode-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      margin-bottom: 24px;
+    }
+
+    .split-mode-tab {
+      flex: 1;
+      padding: 9px;
+      text-align: center;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: none;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--t-fast);
+      font-family: inherit;
+    }
+
+    .split-mode-tab.active {
+      background: var(--brand-gradient);
+      color: #fff;
+      box-shadow: var(--shadow-brand);
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 8px;
+    }
+
+    .range-row input[type="number"] {
+      width: 80px;
+      padding: 7px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.875rem;
+      outline: none;
+      text-align: center;
+    }
+
+    .range-row input:focus { border-color: var(--brand-primary); }
+
+    .range-remove {
+      background: rgba(239,68,68,0.1);
+      border: none;
+      color: var(--danger);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.875rem;
+      transition: background var(--t-fast);
+    }
+
+    .range-remove:hover { background: rgba(239,68,68,0.2); }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="sidebar-logo" href="index.html">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span>LABSAY <span>PDF</span></span>
+    </a>
+  </div>
+  <div class="sidebar-user">
+    <div class="sidebar-user-inner">
+      <div class="sidebar-avatar" id="sidebarAvatarMain"></div>
+      <div style="min-width:0">
+        <div class="sidebar-user-name" id="userName">—</div>
+        <div class="sidebar-user-role" id="userRole">user</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    <a href="profile.html" class="nav-link"><i class="fa-solid fa-user-circle"></i> Profile</a>
+    <div class="nav-section-label">PDF Tools</div>
+    <a href="merge.html" class="nav-link"><i class="fa-solid fa-object-group"></i> Merge PDF</a>
+    <a href="split.html" class="nav-link active"><i class="fa-solid fa-scissors"></i> Split PDF</a>
+    <a href="compress.html" class="nav-link"><i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF</a>
+    <a href="rotate.html" class="nav-link"><i class="fa-solid fa-rotate"></i> Rotate PDF</a>
+    <div class="nav-section-label">Convert</div>
+    <a href="jpg-to-pdf.html" class="nav-link"><i class="fa-solid fa-image"></i> JPG to PDF</a>
+    <a href="pdf-to-jpg.html" class="nav-link"><i class="fa-solid fa-file-image"></i> PDF to JPG</a>
+    <div class="nav-section-label">Security</div>
+    <a href="watermark.html" class="nav-link"><i class="fa-solid fa-droplet"></i> Watermark</a>
+    <a href="protect.html" class="nav-link"><i class="fa-solid fa-lock"></i> Protect PDF</a>
+    <a href="unlock.html" class="nav-link"><i class="fa-solid fa-lock-open"></i> Unlock PDF</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-danger w-full" onclick="Auth.logout()" style="justify-content:center">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="topbar-title"><i class="fa-solid fa-scissors" style="color:var(--brand-accent)"></i> Split PDF Pro</span>
+  </header>
+
+  <main class="page-body">
+    <div style="max-width:720px;margin:0 auto">
+
+      <!-- Upload Zone -->
+      <div class="glass-card" style="padding:0;margin-bottom:20px" id="uploadSection">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".pdf">
+          <div class="drop-zone-icon"><i class="fa-solid fa-scissors"></i></div>
+          <h3>Select PDF to Split</h3>
+          <p style="margin-top:6px;font-size:0.875rem">Drag & drop or click to browse</p>
+        </div>
+      </div>
+
+      <!-- Config Panel -->
+      <div class="glass-card" id="configSection" style="display:none;padding:24px">
+        <!-- File info -->
+        <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:24px">
+          <div class="file-icon"><i class="fa-solid fa-file-pdf"></i></div>
+          <div style="flex:1;min-width:0">
+            <div class="file-title" id="selectedFileName">—</div>
+            <div class="file-size" id="selectedFileSize">—</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="resetTool()">
+            <i class="fa-solid fa-xmark"></i> Remove
+          </button>
+        </div>
+
+        <!-- Mode Tabs -->
+        <div class="split-mode-tabs">
+          <button class="split-mode-tab active" onclick="setMode('all', this)">Split Every Page</button>
+          <button class="split-mode-tab" onclick="setMode('range', this)">By Range</button>
+          <button class="split-mode-tab" onclick="setMode('extract', this)">Extract Pages</button>
+        </div>
+
+        <!-- Split Every Page info -->
+        <div id="modeAll">
+          <div style="background:rgba(99,102,241,0.08);border:1px solid var(--border-brand);border-radius:var(--radius-md);padding:14px;margin-bottom:20px">
+            <p style="font-size:0.875rem;color:var(--text-secondary)">
+              <i class="fa-solid fa-info-circle" style="color:var(--brand-primary)"></i>
+              Each page will be extracted as a separate PDF and bundled into a ZIP file.
+            </p>
+          </div>
+        </div>
+
+        <!-- By Range -->
+        <div id="modeRange" style="display:none">
+          <div id="rangeList"></div>
+          <button class="btn btn-secondary btn-sm" onclick="addRange()" style="margin-bottom:20px">
+            <i class="fa-solid fa-plus"></i> Add Range
+          </button>
+        </div>
+
+        <!-- Extract pages -->
+        <div id="modeExtract" style="display:none">
+          <div class="form-group" style="margin-bottom:20px">
+            <label class="form-label">Pages to extract (e.g. 1,3,5-8)</label>
+            <input id="extractPages" type="text" class="form-control" placeholder="1,3,5-8">
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div id="progressSection" style="display:none;margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">
+            <span>Splitting PDF…</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress" style="height:8px">
+            <div class="progress-bar" id="progressBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-secondary" onclick="resetTool()">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </button>
+          <button class="btn btn-primary" onclick="startSplit()" id="splitBtn" style="flex:1;justify-content:center">
+            <i class="fa-solid fa-scissors"></i> Split PDF
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+Auth.requireLogin();
+initSidebar();
+
+(async () => {
+  const { data } = await API.get('/me');
+  if (data?.user) {
+    document.getElementById('userName').textContent = data.user.name;
+    document.getElementById('userRole').textContent = data.user.role;
+    const av = document.getElementById('sidebarAvatarMain');
+    if (av) av.textContent = data.user.name.charAt(0).toUpperCase();
+  }
+})();
+
+let selectedFile = null;
+let splitMode    = 'all';
+let rangeCount   = 0;
+
+initDropZone(
+  document.getElementById('dropZone'),
+  document.getElementById('fileInput'),
+  files => setFile(files[0])
+);
+
+function setFile(file) {
+  if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+    Toast.warning('Please select a PDF file');
+    return;
+  }
+  selectedFile = file;
+  document.getElementById('selectedFileName').textContent = file.name;
+  document.getElementById('selectedFileSize').textContent = formatBytes(file.size);
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('configSection').style.display = 'block';
+  addRange();
+}
+
+function resetTool() {
+  selectedFile = null;
+  rangeCount   = 0;
+  document.getElementById('rangeList').innerHTML = '';
+  document.getElementById('uploadSection').style.display = 'block';
+  document.getElementById('configSection').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+function setMode(mode, btn) {
+  splitMode = mode;
+  document.querySelectorAll('.split-mode-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('modeAll').style.display    = mode === 'all'     ? 'block' : 'none';
+  document.getElementById('modeRange').style.display  = mode === 'range'   ? 'block' : 'none';
+  document.getElementById('modeExtract').style.display= mode === 'extract' ? 'block' : 'none';
+}
+
+function addRange() {
+  rangeCount++;
+  const row = document.createElement('div');
+  row.className = 'range-row';
+  row.id = 'range_' + rangeCount;
+  row.innerHTML = `
+    <span style="color:var(--text-muted);font-size:0.8rem">Pages</span>
+    <input type="number" min="1" placeholder="From" id="from_${rangeCount}">
+    <span style="color:var(--text-muted)">→</span>
+    <input type="number" min="1" placeholder="To" id="to_${rangeCount}">
+    <button class="range-remove" onclick="removeRange(${rangeCount})"><i class="fa-solid fa-xmark"></i></button>
+  `;
+  document.getElementById('rangeList').appendChild(row);
+}
+
+function removeRange(id) {
+  const el = document.getElementById('range_' + id);
+  if (el) el.remove();
+}
+
+async function startSplit() {
+  if (!selectedFile) { Toast.warning('No file selected'); return; }
+
+  const btn  = document.getElementById('splitBtn');
+  const prog = document.getElementById('progressSection');
+  const bar  = document.getElementById('progressBar');
+  const pct  = document.getElementById('progressPct');
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Splitting…';
+  prog.style.display = 'block';
+
+  let progress = 0;
+  const ticker = setInterval(() => {
+    progress = Math.min(progress + Math.random() * 8, 90);
+    bar.style.width = progress + '%';
+    pct.textContent = Math.round(progress) + '%';
+  }, 200);
+
+  const form = new FormData();
+  form.append('file', selectedFile);
+
+  let ranges = [];
+
+  if (splitMode === 'range') {
+    document.querySelectorAll('.range-row').forEach(row => {
+      const id    = row.id.replace('range_', '');
+      const from  = parseInt(document.getElementById('from_' + id)?.value || 0);
+      const to    = parseInt(document.getElementById('to_'   + id)?.value || 0);
+      if (from > 0 && to >= from) ranges.push({ from, to });
+    });
+    if (ranges.length === 0) {
+      clearInterval(ticker);
+      prog.style.display = 'none';
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-scissors"></i> Split PDF';
+      Toast.warning('Add at least one valid page range');
+      return;
+    }
+  } else if (splitMode === 'extract') {
+    const raw = document.getElementById('extractPages').value.trim();
+    if (!raw) {
+      clearInterval(ticker);
+      prog.style.display = 'none';
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-scissors"></i> Split PDF';
+      Toast.warning('Enter page numbers to extract');
+      return;
+    }
+    raw.split(',').forEach(part => {
+      part = part.trim();
+      if (part.includes('-')) {
+        const [a, b] = part.split('-').map(Number);
+        if (a && b && b >= a) ranges.push({ from: a, to: b });
+      } else {
+        const n = parseInt(part);
+        if (n) ranges.push({ from: n, to: n });
+      }
+    });
+  }
+
+  if (ranges.length > 0) form.append('ranges', JSON.stringify(ranges));
+
+  const token = Auth.getToken();
+  let response;
+
+  try {
+    response = await fetch('index.php/split', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: form,
+    });
+  } catch {
+    clearInterval(ticker);
+    prog.style.display = 'none';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-scissors"></i> Split PDF';
+    Toast.error('Network error');
+    return;
+  }
+
+  clearInterval(ticker);
+  bar.style.width = '100%';
+  pct.textContent = '100%';
+
+  setTimeout(async () => {
+    prog.style.display = 'none';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-scissors"></i> Split PDF';
+
+    if (response.ok) {
+      const blob = await response.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = 'split_pages.zip';
+      a.click();
+      URL.revokeObjectURL(url);
+      Toast.success('PDF split successfully! ZIP downloaded.');
+    } else {
+      const data = await response.json().catch(() => ({}));
+      Toast.error(data.message || 'Split failed');
+    }
+  }, 500);
+}
+</script>
+</body>
+</html>

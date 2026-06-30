@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/auth.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+<body class="auth-page">
+
+  <div class="auth-box">
+    <a class="auth-logo" href="index.html">
+      <div class="auth-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span class="auth-logo-text">LABSAY <span>PDF</span></span>
+    </a>
+
+    <h1 class="auth-title">Create account</h1>
+    <p class="auth-subtitle">Start managing PDFs for free today</p>
+
+    <div class="auth-error" id="authError"></div>
+
+    <form class="auth-form" id="registerForm" onsubmit="handleRegister(event)">
+      <div class="form-group">
+        <label class="form-label" for="name">Full name</label>
+        <div class="input-wrapper">
+          <i class="fa-solid fa-user input-icon"></i>
+          <input
+            id="name"
+            type="text"
+            class="form-control"
+            placeholder="Your full name"
+            required
+            autocomplete="name"
+          >
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email address</label>
+        <div class="input-wrapper">
+          <i class="fa-solid fa-envelope input-icon"></i>
+          <input
+            id="email"
+            type="email"
+            class="form-control"
+            placeholder="you@example.com"
+            required
+            autocomplete="email"
+          >
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-wrapper">
+          <i class="fa-solid fa-lock input-icon"></i>
+          <input
+            id="password"
+            type="password"
+            class="form-control"
+            placeholder="Min. 6 characters"
+            required
+            minlength="6"
+            autocomplete="new-password"
+          >
+          <button type="button" class="password-toggle" onclick="togglePassword('password', this)">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm">Confirm password</label>
+        <div class="input-wrapper">
+          <i class="fa-solid fa-lock input-icon"></i>
+          <input
+            id="confirm"
+            type="password"
+            class="form-control"
+            placeholder="Repeat your password"
+            required
+            autocomplete="new-password"
+          >
+          <button type="button" class="password-toggle" onclick="togglePassword('confirm', this)">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full" id="submitBtn" style="justify-content:center">
+        <i class="fa-solid fa-user-plus"></i>
+        Create Account
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="login.html">Sign in</a>
+    </div>
+  </div>
+
+  <script src="assets/js/app.js"></script>
+  <script>
+    Auth.requireGuest();
+
+    function togglePassword(id, btn) {
+      const inp = document.getElementById(id);
+      const icon = btn.querySelector('i');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.className = 'fa-solid fa-eye-slash';
+      } else {
+        inp.type = 'password';
+        icon.className = 'fa-solid fa-eye';
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const btn    = document.getElementById('submitBtn');
+      const errEl  = document.getElementById('authError');
+      const name   = document.getElementById('name').value.trim();
+      const email  = document.getElementById('email').value.trim();
+      const pass   = document.getElementById('password').value;
+      const conf   = document.getElementById('confirm').value;
+
+      errEl.classList.remove('visible');
+
+      if (pass !== conf) {
+        errEl.textContent = 'Passwords do not match.';
+        errEl.classList.add('visible');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Creating account…';
+
+      const { ok, data } = await API.post('/register', { name, email, password: pass });
+
+      if (ok && data.success) {
+        Auth.setToken(data.token);
+        Auth.setUser(data.user);
+        Toast.success('Account created! Welcome, ' + data.user.name + '!');
+        setTimeout(() => { window.location.href = 'dashboard.html'; }, 600);
+      } else {
+        errEl.textContent = data.message || 'Registration failed. Please try again.';
+        errEl.classList.add('visible');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Account';
+      }
+    }
+  </script>
+</body>
+</html>

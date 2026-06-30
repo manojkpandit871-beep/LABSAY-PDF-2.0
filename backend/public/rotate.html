@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rotate PDF — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <style>
+    .rotate-grid { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 24px; }
+
+    .rotate-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 16px;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      text-align: center;
+      transition: all var(--t-normal);
+      font-family: inherit;
+      color: var(--text-secondary);
+    }
+
+    .rotate-btn:hover { border-color: var(--brand-primary); }
+
+    .rotate-btn.active {
+      border-color: var(--brand-primary);
+      background: rgba(99,102,241,0.08);
+      color: var(--text-primary);
+    }
+
+    .rotate-btn i { font-size: 2rem; margin-bottom: 8px; display: block; color: var(--brand-primary); }
+    .rotate-btn .r-label { font-weight: 600; font-size: 0.9rem; }
+    .rotate-btn .r-desc  { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="sidebar-logo" href="index.html">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span>LABSAY <span>PDF</span></span>
+    </a>
+  </div>
+  <div class="sidebar-user">
+    <div class="sidebar-user-inner">
+      <div class="sidebar-avatar" id="sidebarAvatarMain"></div>
+      <div style="min-width:0">
+        <div class="sidebar-user-name" id="userName">—</div>
+        <div class="sidebar-user-role" id="userRole">user</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    <a href="profile.html" class="nav-link"><i class="fa-solid fa-user-circle"></i> Profile</a>
+    <div class="nav-section-label">PDF Tools</div>
+    <a href="merge.html" class="nav-link"><i class="fa-solid fa-object-group"></i> Merge PDF</a>
+    <a href="split.html" class="nav-link"><i class="fa-solid fa-scissors"></i> Split PDF</a>
+    <a href="compress.html" class="nav-link"><i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF</a>
+    <a href="rotate.html" class="nav-link active"><i class="fa-solid fa-rotate"></i> Rotate PDF</a>
+    <div class="nav-section-label">Convert</div>
+    <a href="jpg-to-pdf.html" class="nav-link"><i class="fa-solid fa-image"></i> JPG to PDF</a>
+    <a href="pdf-to-jpg.html" class="nav-link"><i class="fa-solid fa-file-image"></i> PDF to JPG</a>
+    <div class="nav-section-label">Security</div>
+    <a href="watermark.html" class="nav-link"><i class="fa-solid fa-droplet"></i> Watermark</a>
+    <a href="protect.html" class="nav-link"><i class="fa-solid fa-lock"></i> Protect PDF</a>
+    <a href="unlock.html" class="nav-link"><i class="fa-solid fa-lock-open"></i> Unlock PDF</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-danger w-full" onclick="Auth.logout()" style="justify-content:center">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="topbar-title"><i class="fa-solid fa-rotate" style="color:var(--info)"></i> Rotate PDF</span>
+  </header>
+
+  <main class="page-body">
+    <div style="max-width:620px;margin:0 auto">
+
+      <div class="glass-card" style="padding:0;margin-bottom:20px" id="uploadSection">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".pdf">
+          <div class="drop-zone-icon"><i class="fa-solid fa-rotate"></i></div>
+          <h3>Select PDF to Rotate</h3>
+          <p style="margin-top:6px;font-size:0.875rem">Drag & drop or click to browse</p>
+        </div>
+      </div>
+
+      <div class="glass-card" id="configSection" style="display:none;padding:24px">
+        <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:24px">
+          <div class="file-icon"><i class="fa-solid fa-file-pdf"></i></div>
+          <div style="flex:1;min-width:0">
+            <div class="file-title" id="selectedFileName">—</div>
+            <div class="file-size" id="selectedFileSize">—</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="resetTool()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <label class="form-label">Rotation Angle (applied to all pages)</label>
+        <div class="rotate-grid">
+          <button class="rotate-btn active" onclick="setDegrees(90, this)">
+            <i class="fa-solid fa-rotate-right"></i>
+            <div class="r-label">90°</div>
+            <div class="r-desc">Clockwise</div>
+          </button>
+          <button class="rotate-btn" onclick="setDegrees(180, this)">
+            <i class="fa-solid fa-rotate"></i>
+            <div class="r-label">180°</div>
+            <div class="r-desc">Upside down</div>
+          </button>
+          <button class="rotate-btn" onclick="setDegrees(270, this)">
+            <i class="fa-solid fa-rotate-left"></i>
+            <div class="r-label">270°</div>
+            <div class="r-desc">Counter-clockwise</div>
+          </button>
+        </div>
+
+        <div id="progressSection" style="display:none;margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">
+            <span>Rotating PDF…</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress" style="height:8px">
+            <div class="progress-bar" id="progressBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary w-full" onclick="startRotate()" id="rotateBtn" style="justify-content:center">
+          <i class="fa-solid fa-rotate"></i> Rotate PDF
+        </button>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+Auth.requireLogin();
+initSidebar();
+
+(async () => {
+  const { data } = await API.get('/me');
+  if (data?.user) {
+    document.getElementById('userName').textContent = data.user.name;
+    document.getElementById('userRole').textContent = data.user.role;
+    const av = document.getElementById('sidebarAvatarMain');
+    if (av) av.textContent = data.user.name.charAt(0).toUpperCase();
+  }
+})();
+
+let selectedFile = null;
+let degrees = 90;
+
+initDropZone(
+  document.getElementById('dropZone'),
+  document.getElementById('fileInput'),
+  files => setFile(files[0])
+);
+
+function setFile(file) {
+  if (!file || !file.name.toLowerCase().endsWith('.pdf')) { Toast.warning('Select a PDF file'); return; }
+  selectedFile = file;
+  document.getElementById('selectedFileName').textContent = file.name;
+  document.getElementById('selectedFileSize').textContent = formatBytes(file.size);
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('configSection').style.display = 'block';
+}
+
+function resetTool() {
+  selectedFile = null;
+  document.getElementById('uploadSection').style.display = 'block';
+  document.getElementById('configSection').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+function setDegrees(d, btn) {
+  degrees = d;
+  document.querySelectorAll('.rotate-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function startRotate() {
+  if (!selectedFile) return;
+
+  const btn  = document.getElementById('rotateBtn');
+  const prog = document.getElementById('progressSection');
+  const bar  = document.getElementById('progressBar');
+  const pct  = document.getElementById('progressPct');
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Rotating…';
+  prog.style.display = 'block';
+
+  let progress = 0;
+  const ticker = setInterval(() => {
+    progress = Math.min(progress + Math.random() * 10, 88);
+    bar.style.width = progress + '%';
+    pct.textContent = Math.round(progress) + '%';
+  }, 150);
+
+  const form = new FormData();
+  form.append('file', selectedFile);
+  form.append('degrees', degrees);
+
+  const token = Auth.getToken();
+  let response;
+
+  try {
+    response = await fetch('index.php/rotate', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: form,
+    });
+  } catch {
+    clearInterval(ticker);
+    prog.style.display = 'none';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Rotate PDF';
+    Toast.error('Network error');
+    return;
+  }
+
+  clearInterval(ticker);
+  bar.style.width = '100%';
+  pct.textContent = '100%';
+
+  setTimeout(async () => {
+    prog.style.display = 'none';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Rotate PDF';
+
+    if (response.ok) {
+      const blob = await response.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = 'rotated_' + selectedFile.name;
+      a.click();
+      URL.revokeObjectURL(url);
+      Toast.success('PDF rotated and downloaded!');
+    } else {
+      const data = await response.json().catch(() => ({}));
+      Toast.error(data.message || 'Rotate failed');
+    }
+  }, 400);
+}
+</script>
+</body>
+</html>

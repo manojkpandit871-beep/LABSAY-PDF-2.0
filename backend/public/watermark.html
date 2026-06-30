@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Watermark PDF — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <style>
+    .wm-tabs { display:flex; gap:8px; background:var(--bg-glass); border:1px solid var(--border); border-radius:var(--radius-md); padding:6px; margin-bottom:20px; }
+    .wm-tab  { flex:1; padding:9px; text-align:center; border-radius:var(--radius-sm); border:none; background:none; color:var(--text-secondary); font-size:0.875rem; font-weight:500; cursor:pointer; transition:all var(--t-fast); font-family:inherit; }
+    .wm-tab.active { background:var(--brand-gradient); color:#fff; }
+
+    .opacity-slider { width:100%; accent-color:var(--brand-primary); height:6px; cursor:pointer; }
+    .position-grid  { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+    .pos-btn { padding:8px; background:var(--bg-card); border:2px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; text-align:center; font-size:0.7rem; color:var(--text-muted); transition:all var(--t-fast); font-family:inherit; }
+    .pos-btn:hover { border-color:var(--brand-primary); color:var(--text-primary); }
+    .pos-btn.active { border-color:var(--brand-primary); background:rgba(99,102,241,0.1); color:var(--brand-primary); }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="sidebar-logo" href="index.html">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span>LABSAY <span>PDF</span></span>
+    </a>
+  </div>
+  <div class="sidebar-user">
+    <div class="sidebar-user-inner">
+      <div class="sidebar-avatar" id="sidebarAvatarMain"></div>
+      <div style="min-width:0">
+        <div class="sidebar-user-name" id="userName">—</div>
+        <div class="sidebar-user-role" id="userRole">user</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    <a href="profile.html" class="nav-link"><i class="fa-solid fa-user-circle"></i> Profile</a>
+    <div class="nav-section-label">PDF Tools</div>
+    <a href="merge.html" class="nav-link"><i class="fa-solid fa-object-group"></i> Merge PDF</a>
+    <a href="split.html" class="nav-link"><i class="fa-solid fa-scissors"></i> Split PDF</a>
+    <a href="compress.html" class="nav-link"><i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF</a>
+    <a href="rotate.html" class="nav-link"><i class="fa-solid fa-rotate"></i> Rotate PDF</a>
+    <div class="nav-section-label">Convert</div>
+    <a href="jpg-to-pdf.html" class="nav-link"><i class="fa-solid fa-image"></i> JPG to PDF</a>
+    <a href="pdf-to-jpg.html" class="nav-link"><i class="fa-solid fa-file-image"></i> PDF to JPG</a>
+    <div class="nav-section-label">Security</div>
+    <a href="watermark.html" class="nav-link active"><i class="fa-solid fa-droplet"></i> Watermark</a>
+    <a href="protect.html" class="nav-link"><i class="fa-solid fa-lock"></i> Protect PDF</a>
+    <a href="unlock.html" class="nav-link"><i class="fa-solid fa-lock-open"></i> Unlock PDF</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-danger w-full" onclick="Auth.logout()" style="justify-content:center">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="topbar-title"><i class="fa-solid fa-droplet" style="color:var(--danger)"></i> Watermark PDF</span>
+  </header>
+
+  <main class="page-body">
+    <div style="max-width:680px;margin:0 auto">
+
+      <!-- Upload -->
+      <div class="glass-card" style="padding:0;margin-bottom:20px" id="uploadSection">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".pdf">
+          <div class="drop-zone-icon"><i class="fa-solid fa-droplet"></i></div>
+          <h3>Select PDF to Watermark</h3>
+          <p style="margin-top:6px;font-size:0.875rem">Drag & drop or click to browse</p>
+        </div>
+      </div>
+
+      <!-- Config -->
+      <div class="glass-card" id="configSection" style="display:none;padding:24px">
+        <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:24px">
+          <div class="file-icon"><i class="fa-solid fa-file-pdf"></i></div>
+          <div style="flex:1;min-width:0">
+            <div class="file-title" id="selectedFileName">—</div>
+            <div class="file-size" id="selectedFileSize">—</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="resetTool()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- Type Tabs -->
+        <div class="wm-tabs">
+          <button class="wm-tab active" onclick="setWmType('text',this)"><i class="fa-solid fa-font"></i> Text Watermark</button>
+          <button class="wm-tab" onclick="setWmType('image',this)"><i class="fa-solid fa-image"></i> Image Watermark</button>
+        </div>
+
+        <!-- Text Watermark -->
+        <div id="textWmSection">
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="form-group">
+              <label class="form-label">Watermark Text</label>
+              <input id="wmText" type="text" class="form-control" placeholder="e.g. CONFIDENTIAL" value="CONFIDENTIAL">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+              <div class="form-group">
+                <label class="form-label">Font Size</label>
+                <select id="wmFontSize" class="form-control">
+                  <option value="24">Small (24pt)</option>
+                  <option value="36" selected>Medium (36pt)</option>
+                  <option value="48">Large (48pt)</option>
+                  <option value="72">Extra Large (72pt)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Text Color</label>
+                <input id="wmColor" type="color" value="#FF0000" class="form-control" style="height:42px;padding:4px;cursor:pointer">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="display:flex;justify-content:space-between">
+                Opacity <span id="opacityLabel">50%</span>
+              </label>
+              <input id="wmOpacity" type="range" min="5" max="100" value="50" class="opacity-slider"
+                oninput="document.getElementById('opacityLabel').textContent=this.value+'%'">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Rotation</label>
+              <select id="wmRotation" class="form-control">
+                <option value="0">Horizontal (0°)</option>
+                <option value="45" selected>Diagonal (45°)</option>
+                <option value="-45">Diagonal (-45°)</option>
+                <option value="90">Vertical (90°)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Image Watermark -->
+        <div id="imageWmSection" style="display:none">
+          <div class="form-group" style="margin-bottom:14px">
+            <label class="form-label">Watermark Image</label>
+            <label class="btn btn-secondary w-full" style="cursor:pointer;justify-content:center">
+              <i class="fa-solid fa-image"></i> Choose Image
+              <input type="file" id="wmImageInput" accept="image/*" style="display:none" onchange="previewWmImage(this)">
+            </label>
+            <div id="wmImagePreview" style="margin-top:10px;display:none">
+              <img id="wmImagePreviewImg" style="max-height:80px;border-radius:8px;border:1px solid var(--border)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="display:flex;justify-content:space-between">
+              Opacity <span id="imgOpacityLabel">50%</span>
+            </label>
+            <input id="wmImgOpacity" type="range" min="5" max="100" value="50" class="opacity-slider"
+              oninput="document.getElementById('imgOpacityLabel').textContent=this.value+'%'">
+          </div>
+        </div>
+
+        <!-- Position -->
+        <div class="form-group" style="margin-top:20px">
+          <label class="form-label">Position</label>
+          <div class="position-grid" id="positionGrid">
+            <button class="pos-btn" onclick="setPos('top-left',this)">↖ Top Left</button>
+            <button class="pos-btn" onclick="setPos('top-center',this)">↑ Top Center</button>
+            <button class="pos-btn" onclick="setPos('top-right',this)">↗ Top Right</button>
+            <button class="pos-btn" onclick="setPos('center-left',this)">← Center Left</button>
+            <button class="pos-btn active" onclick="setPos('center',this)">✦ Center</button>
+            <button class="pos-btn" onclick="setPos('center-right',this)">→ Center Right</button>
+            <button class="pos-btn" onclick="setPos('bottom-left',this)">↙ Bottom Left</button>
+            <button class="pos-btn" onclick="setPos('bottom-center',this)">↓ Bottom Center</button>
+            <button class="pos-btn" onclick="setPos('bottom-right',this)">↘ Bottom Right</button>
+          </div>
+        </div>
+
+        <div style="margin-top:20px">
+          <button class="btn btn-primary w-full" onclick="startWatermark()" id="wmBtn" style="justify-content:center">
+            <i class="fa-solid fa-droplet"></i> Add Watermark
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+Auth.requireLogin();
+initSidebar();
+
+(async () => {
+  const { data } = await API.get('/me');
+  if (data?.user) {
+    document.getElementById('userName').textContent = data.user.name;
+    document.getElementById('userRole').textContent = data.user.role;
+    const av = document.getElementById('sidebarAvatarMain');
+    if (av) av.textContent = data.user.name.charAt(0).toUpperCase();
+  }
+})();
+
+let selectedFile = null;
+let wmType       = 'text';
+let wmPosition   = 'center';
+
+initDropZone(
+  document.getElementById('dropZone'),
+  document.getElementById('fileInput'),
+  files => setFile(files[0])
+);
+
+function setFile(file) {
+  if (!file || !file.name.toLowerCase().endsWith('.pdf')) { Toast.warning('Select a PDF file'); return; }
+  selectedFile = file;
+  document.getElementById('selectedFileName').textContent = file.name;
+  document.getElementById('selectedFileSize').textContent = formatBytes(file.size);
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('configSection').style.display = 'block';
+}
+
+function resetTool() {
+  selectedFile = null;
+  document.getElementById('uploadSection').style.display = 'block';
+  document.getElementById('configSection').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+function setWmType(type, btn) {
+  wmType = type;
+  document.querySelectorAll('.wm-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('textWmSection').style.display  = type === 'text'  ? 'block' : 'none';
+  document.getElementById('imageWmSection').style.display = type === 'image' ? 'block' : 'none';
+}
+
+function setPos(pos, btn) {
+  wmPosition = pos;
+  document.querySelectorAll('.pos-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function previewWmImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  document.getElementById('wmImagePreviewImg').src = url;
+  document.getElementById('wmImagePreview').style.display = 'block';
+}
+
+async function startWatermark() {
+  if (!selectedFile) return;
+
+  if (wmType === 'image' && !document.getElementById('wmImageInput').files[0]) {
+    Toast.warning('Please select a watermark image');
+    return;
+  }
+
+  const btn = document.getElementById('wmBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Adding Watermark…';
+
+  const form = new FormData();
+  form.append('file',     selectedFile);
+  form.append('wmType',   wmType);
+  form.append('position', wmPosition);
+
+  if (wmType === 'text') {
+    form.append('text',     document.getElementById('wmText').value.trim()     || 'WATERMARK');
+    form.append('fontSize', document.getElementById('wmFontSize').value);
+    form.append('color',    document.getElementById('wmColor').value);
+    form.append('opacity',  document.getElementById('wmOpacity').value);
+    form.append('rotation', document.getElementById('wmRotation').value);
+  } else {
+    form.append('wmImage',  document.getElementById('wmImageInput').files[0]);
+    form.append('opacity',  document.getElementById('wmImgOpacity').value);
+  }
+
+  const token = Auth.getToken();
+  let response;
+
+  try {
+    response = await fetch('index.php/watermark', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: form,
+    });
+  } catch {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-droplet"></i> Add Watermark';
+    Toast.error('Network error');
+    return;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-droplet"></i> Add Watermark';
+
+  if (response.ok) {
+    const blob = await response.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'watermarked_' + selectedFile.name;
+    a.click();
+    URL.revokeObjectURL(url);
+    Toast.success('Watermark added successfully!');
+  } else {
+    const data = await response.json().catch(() => ({}));
+    Toast.error(data.message || 'Watermark failed');
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <style>
+    .admin-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .admin-tab {
+      padding: 9px 18px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: none;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--t-fast);
+      font-family: inherit;
+    }
+
+    .admin-tab.active {
+      background: var(--brand-gradient);
+      color: #fff;
+    }
+
+    .admin-tab:hover:not(.active) { background: var(--bg-hover); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .danger-btn {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.25);
+      color: var(--danger);
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: inherit;
+      transition: background var(--t-fast);
+    }
+    .danger-btn:hover { background: rgba(239,68,68,0.2); }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="sidebar-logo" href="index.html">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span>LABSAY <span>PDF</span></span>
+    </a>
+  </div>
+  <div class="sidebar-user">
+    <div class="sidebar-user-inner">
+      <div class="sidebar-avatar" id="sidebarAvatarMain">A</div>
+      <div style="min-width:0">
+        <div class="sidebar-user-name" id="userName">Admin</div>
+        <div class="sidebar-user-role">admin</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Admin</div>
+    <a href="admin.html" class="nav-link active"><i class="fa-solid fa-shield-halved"></i> Admin Panel</a>
+    <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> My Dashboard</a>
+    <div class="nav-section-label">Manage</div>
+    <a href="#" class="nav-link" onclick="showTab('users')"><i class="fa-solid fa-users"></i> Users</a>
+    <a href="#" class="nav-link" onclick="showTab('files')"><i class="fa-solid fa-folder"></i> Files</a>
+    <a href="#" class="nav-link" onclick="showTab('logs')"><i class="fa-solid fa-list"></i> Activity Logs</a>
+    <a href="#" class="nav-link" onclick="showTab('settings')"><i class="fa-solid fa-gear"></i> Settings</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-danger w-full" onclick="Auth.logout()" style="justify-content:center">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="topbar-title"><i class="fa-solid fa-shield-halved" style="color:var(--brand-primary)"></i> Admin Panel</span>
+  </header>
+
+  <main class="page-body">
+
+    <!-- Admin Stats -->
+    <div class="stat-grid" style="margin-bottom:24px">
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-info"><p>Total Users</p><h3 id="totalUsers">—</h3></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fa-solid fa-folder"></i></div>
+        <div class="stat-info"><p>Total Files</p><h3 id="totalFiles">—</h3></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber"><i class="fa-solid fa-hard-drive"></i></div>
+        <div class="stat-info"><p>Total Storage</p><h3 id="totalStorage">—</h3></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fa-solid fa-object-group"></i></div>
+        <div class="stat-info"><p>Total Merges</p><h3 id="totalMerges">—</h3></div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="admin-tabs">
+      <button class="admin-tab active" onclick="showTab('users')"><i class="fa-solid fa-users"></i> Users</button>
+      <button class="admin-tab" onclick="showTab('files')"><i class="fa-solid fa-folder"></i> Files</button>
+      <button class="admin-tab" onclick="showTab('logs')"><i class="fa-solid fa-list"></i> Logs</button>
+      <button class="admin-tab" onclick="showTab('settings')"><i class="fa-solid fa-gear"></i> Settings</button>
+    </div>
+
+    <!-- Users Tab -->
+    <div class="tab-panel active" id="tabUsers">
+      <div class="glass-card" style="padding:0;overflow:hidden">
+        <div class="section-header" style="padding:16px 20px">
+          <span class="section-title">All Users</span>
+        </div>
+        <div class="files-table-wrap">
+          <table class="files-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Storage</th>
+                <th>Joined</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody">
+              <tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Files Tab -->
+    <div class="tab-panel" id="tabFiles">
+      <div class="glass-card" style="padding:0;overflow:hidden">
+        <div class="section-header" style="padding:16px 20px">
+          <span class="section-title">All Files</span>
+        </div>
+        <div class="files-table-wrap">
+          <table class="files-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>File Name</th>
+                <th>User</th>
+                <th>Tool</th>
+                <th>Size</th>
+                <th>Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminFilesBody">
+              <tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logs Tab -->
+    <div class="tab-panel" id="tabLogs">
+      <div class="glass-card" style="padding:0;overflow:hidden">
+        <div class="section-header" style="padding:16px 20px">
+          <span class="section-title">Activity Logs</span>
+        </div>
+        <div class="files-table-wrap">
+          <table class="files-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Detail</th>
+                <th>IP</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="logsBody">
+              <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted)">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div class="tab-panel" id="tabSettings">
+      <div class="glass-card" style="padding:24px">
+        <h3 style="margin-bottom:20px">System Settings</h3>
+        <div id="settingsContainer" style="display:flex;flex-direction:column;gap:16px;max-width:500px">
+          <div style="text-align:center;padding:20px;color:var(--text-muted)">Loading…</div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:24px" onclick="saveSettings()">
+          <i class="fa-solid fa-save"></i> Save All Settings
+        </button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+Auth.requireLogin();
+initSidebar();
+
+let currentTab = 'users';
+
+document.addEventListener('DOMContentLoaded', async () => {
+  // Verify admin
+  const { data } = await API.get('/me');
+  if (!data?.user || data.user.role !== 'admin') {
+    Toast.error('Admin access required');
+    setTimeout(() => window.location.href = 'dashboard.html', 1000);
+    return;
+  }
+  document.getElementById('userName').textContent = data.user.name;
+  const av = document.getElementById('sidebarAvatarMain');
+  if (av) av.textContent = data.user.name.charAt(0).toUpperCase();
+
+  loadStats();
+  loadUsers();
+});
+
+async function loadStats() {
+  const { ok, data } = await API.get('/admin/stats');
+  if (!ok || !data.success) return;
+
+  const u = data.stats.users;
+  const f = data.stats.files;
+
+  setEl('totalUsers',   u.total_users || 0);
+  setEl('totalFiles',   f.total_files || 0);
+  setEl('totalStorage', formatBytes(u.total_storage || 0));
+  setEl('totalMerges',  f.merges || 0);
+}
+
+async function loadUsers() {
+  const { ok, data } = await API.get('/admin/users');
+  const tbody = document.getElementById('usersBody');
+  if (!ok || !data.success) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger)">Failed to load users</td></tr>'; return; }
+
+  const users = data.users;
+  if (users.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted)">No users found</td></tr>'; return; }
+
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td style="color:var(--text-muted)">#${u.id}</td>
+      <td style="font-weight:500">${esc(u.name)}</td>
+      <td style="color:var(--text-muted)">${esc(u.email)}</td>
+      <td><span class="badge ${u.role === 'admin' ? 'badge-danger' : 'badge-primary'}">${u.role}</span></td>
+      <td style="color:var(--text-muted)">${formatBytes(u.storage_used)}</td>
+      <td style="color:var(--text-muted);font-size:0.8rem">${formatDate(u.created_at)}</td>
+      <td>
+        ${u.role !== 'admin' ? `<button class="danger-btn" onclick="deleteUser(${u.id})"><i class="fa-solid fa-trash"></i> Delete</button>` : '<span style="color:var(--text-muted);font-size:0.8rem">—</span>'}
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadAdminFiles() {
+  const { ok, data } = await API.get('/admin/files');
+  const tbody = document.getElementById('adminFilesBody');
+  if (!ok || !data.success) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger)">Failed to load files</td></tr>'; return; }
+
+  const files = data.files;
+  if (files.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted)">No files found</td></tr>'; return; }
+
+  tbody.innerHTML = files.map(f => `
+    <tr>
+      <td style="color:var(--text-muted)">#${f.id}</td>
+      <td>
+        <div class="file-name-cell">
+          <div class="file-icon"><i class="fa-solid fa-file-pdf"></i></div>
+          <div class="file-title" title="${esc(f.original_name)}">${esc(f.original_name)}</div>
+        </div>
+      </td>
+      <td style="color:var(--text-muted)">${esc(f.user_name || '—')}</td>
+      <td>${toolBadge(f.tool_used)}</td>
+      <td style="color:var(--text-muted)">${formatBytes(f.file_size)}</td>
+      <td style="color:var(--text-muted);font-size:0.8rem">${formatDateTime(f.created_at)}</td>
+      <td>
+        <button class="danger-btn" onclick="deleteFile(${f.id})"><i class="fa-solid fa-trash"></i> Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadLogs() {
+  const { ok, data } = await API.get('/admin/logs');
+  const tbody = document.getElementById('logsBody');
+  if (!ok || !data.success) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger)">Failed to load logs</td></tr>'; return; }
+
+  const logs = data.logs;
+  if (logs.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">No logs found</td></tr>'; return; }
+
+  tbody.innerHTML = logs.map(l => `
+    <tr>
+      <td style="color:var(--text-muted)">#${l.id}</td>
+      <td style="font-weight:500">${esc(l.user_name || '—')}</td>
+      <td><span class="badge badge-muted">${esc(l.action)}</span></td>
+      <td style="color:var(--text-muted);font-size:0.8rem">${esc(l.detail || '—')}</td>
+      <td style="color:var(--text-muted);font-size:0.8rem">${esc(l.ip_address || '—')}</td>
+      <td style="color:var(--text-muted);font-size:0.8rem">${formatDateTime(l.created_at)}</td>
+    </tr>
+  `).join('');
+}
+
+async function deleteUser(id) {
+  if (!confirm('Deactivate this user account?')) return;
+  const { ok, data } = await API.get('/admin/delete-user?id=' + id);
+  if (ok && data.success) { Toast.success('User deactivated'); loadUsers(); }
+  else Toast.error(data.message || 'Failed');
+}
+
+async function deleteFile(id) {
+  if (!confirm('Delete this file permanently?')) return;
+  const { ok, data } = await API.get('/admin/delete-file?id=' + id);
+  if (ok && data.success) { Toast.success('File deleted'); loadAdminFiles(); }
+  else Toast.error(data.message || 'Failed');
+}
+
+function showTab(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
+
+  document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+  document.querySelectorAll('.admin-tab').forEach(b => {
+    if (b.textContent.toLowerCase().includes(name)) b.classList.add('active');
+  });
+
+  if (name === 'users') loadUsers();
+  else if (name === 'files') loadAdminFiles();
+  else if (name === 'logs')  loadLogs();
+  else if (name === 'settings') loadAdminSettings();
+}
+
+async function loadAdminSettings() {
+  const { ok, data } = await API.get('/admin/settings');
+  const cont = document.getElementById('settingsContainer');
+  if (!ok) { cont.innerHTML = 'Error loading settings'; return; }
+
+  cont.innerHTML = data.settings.map(s => `
+    <div class="form-group">
+      <label class="form-label">${esc(s.key.replace(/_/g, ' '))}</label>
+      <input type="text" class="form-control setting-input" data-key="${esc(s.key)}" value="${esc(s.value || '')}">
+    </div>
+  `).join('');
+}
+
+async function saveSettings() {
+  const payload = {};
+  document.querySelectorAll('.setting-input').forEach(inp => {
+    payload[inp.dataset.key] = inp.value;
+  });
+
+  const { ok, data } = await API.post('/admin/settings', payload);
+  if (ok) Toast.success('Settings saved');
+  else Toast.error(data.message || 'Failed');
+}
+
+function setEl(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>

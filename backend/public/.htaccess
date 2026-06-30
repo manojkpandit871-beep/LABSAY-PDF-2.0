@@ -1,0 +1,17 @@
+Options -Indexes
+RewriteEngine On
+
+# Security headers
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+
+# Route all requests through index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
+
+# Block direct access to uploads
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|phar)$">
+    Order Deny,Allow
+    Deny from all
+</FilesMatch>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JPG to PDF — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <style>
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .image-card {
+      position: relative;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      aspect-ratio: 3/4;
+      background: var(--bg-card);
+      cursor: grab;
+      transition: border-color var(--t-fast), transform var(--t-fast);
+    }
+
+    .image-card:hover { border-color: var(--brand-primary); transform: scale(1.02); }
+    .image-card.drag-over { border-color: var(--brand-primary); opacity: 0.7; }
+
+    .image-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .image-card-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity var(--t-fast);
+    }
+
+    .image-card:hover .image-card-overlay { opacity: 1; }
+
+    .image-card-num {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: var(--brand-gradient);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+    }
+
+    .image-card-name {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(0,0,0,0.7);
+      padding: 4px 6px;
+      font-size: 0.7rem;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 480px) { .settings-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="sidebar-logo" href="index.html">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span>LABSAY <span>PDF</span></span>
+    </a>
+  </div>
+  <div class="sidebar-user">
+    <div class="sidebar-user-inner">
+      <div class="sidebar-avatar" id="sidebarAvatarMain"></div>
+      <div style="min-width:0">
+        <div class="sidebar-user-name" id="userName">—</div>
+        <div class="sidebar-user-role" id="userRole">user</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    <a href="profile.html" class="nav-link"><i class="fa-solid fa-user-circle"></i> Profile</a>
+    <div class="nav-section-label">PDF Tools</div>
+    <a href="merge.html" class="nav-link"><i class="fa-solid fa-object-group"></i> Merge PDF</a>
+    <a href="split.html" class="nav-link"><i class="fa-solid fa-scissors"></i> Split PDF</a>
+    <a href="compress.html" class="nav-link"><i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF</a>
+    <a href="rotate.html" class="nav-link"><i class="fa-solid fa-rotate"></i> Rotate PDF</a>
+    <div class="nav-section-label">Convert</div>
+    <a href="jpg-to-pdf.html" class="nav-link active"><i class="fa-solid fa-image"></i> JPG to PDF</a>
+    <a href="pdf-to-jpg.html" class="nav-link"><i class="fa-solid fa-file-image"></i> PDF to JPG</a>
+    <div class="nav-section-label">Security</div>
+    <a href="watermark.html" class="nav-link"><i class="fa-solid fa-droplet"></i> Watermark</a>
+    <a href="protect.html" class="nav-link"><i class="fa-solid fa-lock"></i> Protect PDF</a>
+    <a href="unlock.html" class="nav-link"><i class="fa-solid fa-lock-open"></i> Unlock PDF</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-danger w-full" onclick="Auth.logout()" style="justify-content:center">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="topbar-title"><i class="fa-solid fa-image" style="color:var(--warning)"></i> JPG to PDF Pro</span>
+  </header>
+
+  <main class="page-body">
+    <div style="max-width:820px;margin:0 auto">
+
+      <!-- Upload Zone -->
+      <div class="glass-card" style="padding:0;margin-bottom:20px" id="uploadSection">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept="image/*" multiple>
+          <div class="drop-zone-icon"><i class="fa-solid fa-images"></i></div>
+          <h3>Add Images to Convert</h3>
+          <p style="margin-top:6px;font-size:0.875rem">JPG, PNG, WEBP, GIF supported — drag & drop or click to browse</p>
+          <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <span class="badge badge-muted">Multiple files OK</span>
+            <span class="badge badge-muted">Drag to reorder</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image Grid + Settings -->
+      <div id="editorSection" style="display:none">
+
+        <div class="glass-card" style="padding:20px;margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3>Images <span id="imgCount" class="badge badge-primary" style="margin-left:8px">0</span></h3>
+            <div style="display:flex;gap:8px">
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+                <i class="fa-solid fa-plus"></i> Add More
+                <input type="file" id="addMoreInput" accept="image/*" multiple style="display:none">
+              </label>
+              <button class="btn btn-secondary btn-sm" onclick="clearAll()">
+                <i class="fa-solid fa-trash"></i> Clear
+              </button>
+            </div>
+          </div>
+
+          <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px">
+            <i class="fa-solid fa-arrows-up-down-left-right"></i> Drag cards to reorder
+          </p>
+
+          <div class="image-grid" id="imageGrid"></div>
+        </div>
+
+        <!-- Settings -->
+        <div class="glass-card" style="padding:24px;margin-bottom:16px">
+          <h3 style="margin-bottom:20px">PDF Settings</h3>
+
+          <div class="settings-grid">
+            <div class="form-group">
+              <label class="form-label">Page Size</label>
+              <select id="pageSize" class="form-control">
+                <option value="A4">A4 (210×297 mm)</option>
+                <option value="Letter">Letter (8.5×11 in)</option>
+                <option value="Legal">Legal (8.5×14 in)</option>
+                <option value="A3">A3 (297×420 mm)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Orientation</label>
+              <select id="orientation" class="form-control">
+                <option value="auto">Auto (per image)</option>
+                <option value="P">Portrait</option>
+                <option value="L">Landscape</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Margin (mm)</label>
+              <select id="margin" class="form-control">
+                <option value="0">No margin</option>
+                <option value="5" selected>5 mm</option>
+                <option value="10">10 mm</option>
+                <option value="20">20 mm</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Image Fit</label>
+              <select id="imageFit" class="form-control">
+                <option value="fit">Fit to page</option>
+                <option value="fill">Fill page</option>
+                <option value="original">Original size</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Output File Name</label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-file-pdf input-icon"></i>
+              <input id="outputName" type="text" class="form-control" placeholder="images_to_pdf" style="padding-left:38px">
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress & Convert -->
+        <div class="glass-card" style="padding:20px">
+          <div id="progressSection" style="display:none;margin-bottom:16px">
+            <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">
+              <span id="progressLabel">Converting…</span>
+              <span id="progressPct">0%</span>
+            </div>
+            <div class="progress" style="height:8px">
+              <div class="progress-bar" id="progressBar" style="width:0%"></div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary w-full" onclick="startConvert()" id="convertBtn" style="justify-content:center;font-size:1rem;padding:14px">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Convert to PDF
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+Auth.requireLogin();
+initSidebar();
+
+(async () => {
+  const { data } = await API.get('/me');
+  if (data?.user) {
+    document.getElementById('userName').textContent = data.user.name;
+    document.getElementById('userRole').textContent = data.user.role;
+    const av = document.getElementById('sidebarAvatarMain');
+    if (av) av.textContent = data.user.name.charAt(0).toUpperCase();
+  }
+})();
+
+let images  = [];  // { file, url }
+let dragSrc = null;
+
+initDropZone(
+  document.getElementById('dropZone'),
+  document.getElementById('fileInput'),
+  addImages
+);
+
+document.getElementById('addMoreInput').addEventListener('change', function () {
+  addImages(Array.from(this.files));
+});
+
+function addImages(files) {
+  const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  const valid   = files.filter(f => allowed.includes(f.type));
+
+  if (valid.length === 0) { Toast.warning('Only image files are supported'); return; }
+
+  valid.forEach(f => {
+    const url = URL.createObjectURL(f);
+    images.push({ file: f, url });
+  });
+
+  document.getElementById('uploadSection').style.display  = 'none';
+  document.getElementById('editorSection').style.display  = 'block';
+  renderGrid();
+  Toast.info(`${valid.length} image${valid.length > 1 ? 's' : ''} added`);
+}
+
+function clearAll() {
+  images.forEach(img => URL.revokeObjectURL(img.url));
+  images = [];
+  document.getElementById('uploadSection').style.display = 'block';
+  document.getElementById('editorSection').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+function renderGrid() {
+  const grid = document.getElementById('imageGrid');
+  document.getElementById('imgCount').textContent = images.length;
+
+  grid.innerHTML = images.map((img, i) => `
+    <div class="image-card"
+      draggable="true"
+      data-index="${i}"
+      ondragstart="onDragStart(event,${i})"
+      ondragover="onDragOver(event,${i})"
+      ondrop="onDrop(event,${i})"
+      ondragend="onDragEnd()"
+    >
+      <img src="${img.url}" alt="${esc(img.file.name)}" loading="lazy">
+      <div class="image-card-num">${i + 1}</div>
+      <div class="image-card-name">${esc(img.file.name)}</div>
+      <div class="image-card-overlay">
+        <button onclick="removeImage(${i})" style="background:rgba(239,68,68,0.8);border:none;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.8rem">
+          <i class="fa-solid fa-trash"></i> Remove
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function removeImage(i) {
+  URL.revokeObjectURL(images[i].url);
+  images.splice(i, 1);
+  if (images.length === 0) { clearAll(); return; }
+  renderGrid();
+}
+
+// Drag reorder
+function onDragStart(e, i) { dragSrc = i; e.dataTransfer.effectAllowed = 'move'; }
+function onDragOver(e, i)  { e.preventDefault(); document.querySelectorAll('.image-card').forEach(c => c.classList.remove('drag-over')); if (i !== dragSrc) e.currentTarget.classList.add('drag-over'); }
+function onDrop(e, i)      { e.preventDefault(); if (dragSrc === null || dragSrc === i) return; const m = images.splice(dragSrc, 1)[0]; images.splice(i, 0, m); dragSrc = null; renderGrid(); }
+function onDragEnd()       { document.querySelectorAll('.image-card').forEach(c => c.classList.remove('drag-over')); dragSrc = null; }
+
+async function startConvert() {
+  if (images.length === 0) { Toast.warning('Add at least one image'); return; }
+
+  const btn   = document.getElementById('convertBtn');
+  const prog  = document.getElementById('progressSection');
+  const bar   = document.getElementById('progressBar');
+  const pct   = document.getElementById('progressPct');
+  const label = document.getElementById('progressLabel');
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Converting…';
+  prog.style.display = 'block';
+
+  let progress = 0;
+  const ticker = setInterval(() => {
+    progress = Math.min(progress + Math.random() * 7, 88);
+    bar.style.width = progress + '%';
+    pct.textContent = Math.round(progress) + '%';
+  }, 200);
+
+  const form = new FormData();
+  images.forEach((img, i) => form.append('images[]', img.file, img.file.name));
+  form.append('pageSize',    document.getElementById('pageSize').value);
+  form.append('orientation', document.getElementById('orientation').value);
+  form.append('margin',      document.getElementById('margin').value);
+  form.append('imageFit',    document.getElementById('imageFit').value);
+
+  const name = document.getElementById('outputName').value.trim() || 'images_to_pdf';
+  form.append('outputName', name);
+
+  const token = Auth.getToken();
+  let response;
+
+  try {
+    response = await fetch('index.php/jpg-to-pdf', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: form,
+    });
+  } catch {
+    clearInterval(ticker);
+    prog.style.display = 'none';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Convert to PDF';
+    Toast.error('Network error');
+    return;
+  }
+
+  clearInterval(ticker);
+  bar.style.width = '100%';
+  pct.textContent = '100%';
+  label.textContent = response.ok ? 'Done!' : 'Failed';
+
+  setTimeout(async () => {
+    prog.style.display = 'none';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Convert to PDF';
+
+    if (response.ok) {
+      const blob     = await response.blob();
+      const url      = URL.createObjectURL(blob);
+      const a        = document.createElement('a');
+      a.href         = url;
+      a.download     = name + '.pdf';
+      a.click();
+      URL.revokeObjectURL(url);
+      Toast.success('Images converted to PDF!');
+    } else {
+      const data = await response.json().catch(() => ({}));
+      Toast.error(data.message || 'Conversion failed');
+    }
+  }, 500);
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>

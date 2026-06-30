@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Protect PDF — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="sidebar-logo" href="index.html">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span>LABSAY <span>PDF</span></span>
+    </a>
+  </div>
+  <div class="sidebar-user">
+    <div class="sidebar-user-inner">
+      <div class="sidebar-avatar" id="sidebarAvatarMain"></div>
+      <div style="min-width:0">
+        <div class="sidebar-user-name" id="userName">—</div>
+        <div class="sidebar-user-role" id="userRole">user</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    <a href="profile.html" class="nav-link"><i class="fa-solid fa-user-circle"></i> Profile</a>
+    <div class="nav-section-label">PDF Tools</div>
+    <a href="merge.html" class="nav-link"><i class="fa-solid fa-object-group"></i> Merge PDF</a>
+    <a href="split.html" class="nav-link"><i class="fa-solid fa-scissors"></i> Split PDF</a>
+    <a href="compress.html" class="nav-link"><i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF</a>
+    <a href="rotate.html" class="nav-link"><i class="fa-solid fa-rotate"></i> Rotate PDF</a>
+    <div class="nav-section-label">Convert</div>
+    <a href="jpg-to-pdf.html" class="nav-link"><i class="fa-solid fa-image"></i> JPG to PDF</a>
+    <a href="pdf-to-jpg.html" class="nav-link"><i class="fa-solid fa-file-image"></i> PDF to JPG</a>
+    <div class="nav-section-label">Security</div>
+    <a href="watermark.html" class="nav-link"><i class="fa-solid fa-droplet"></i> Watermark</a>
+    <a href="protect.html" class="nav-link active"><i class="fa-solid fa-lock"></i> Protect PDF</a>
+    <a href="unlock.html" class="nav-link"><i class="fa-solid fa-lock-open"></i> Unlock PDF</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-danger w-full" onclick="Auth.logout()" style="justify-content:center">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="topbar-title"><i class="fa-solid fa-lock" style="color:var(--brand-secondary)"></i> Protect PDF</span>
+  </header>
+
+  <main class="page-body">
+    <div style="max-width:620px;margin:0 auto">
+
+      <div style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.2);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:20px;display:flex;gap:12px;align-items:center">
+        <i class="fa-solid fa-shield-halved" style="color:var(--brand-secondary);font-size:1.1rem;flex-shrink:0"></i>
+        <div>
+          <div style="font-weight:600;font-size:0.9rem">PDF Password Protection</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px">Protects PDF with a user-open password and optional owner/permissions password using FPDF encryption.</div>
+        </div>
+      </div>
+
+      <div class="glass-card" style="padding:0;margin-bottom:20px" id="uploadSection">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".pdf">
+          <div class="drop-zone-icon"><i class="fa-solid fa-lock"></i></div>
+          <h3>Select PDF to Protect</h3>
+          <p style="margin-top:6px;font-size:0.875rem">Drag & drop or click to browse</p>
+        </div>
+      </div>
+
+      <div class="glass-card" id="configSection" style="display:none;padding:24px">
+        <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:24px">
+          <div class="file-icon"><i class="fa-solid fa-file-pdf"></i></div>
+          <div style="flex:1;min-width:0">
+            <div class="file-title" id="selectedFileName">—</div>
+            <div class="file-size" id="selectedFileSize">—</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="resetTool()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="form-group">
+            <label class="form-label">User Password (required to open)</label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-key input-icon"></i>
+              <input id="userPwd" type="password" class="form-control" placeholder="Password to open the PDF" style="padding-left:38px">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Owner Password (optional — for permissions)</label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-shield-halved input-icon"></i>
+              <input id="ownerPwd" type="password" class="form-control" placeholder="Leave blank to use same as user password" style="padding-left:38px">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Permissions</label>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.875rem;color:var(--text-secondary)">
+                <input type="checkbox" id="permPrint" checked style="accent-color:var(--brand-primary);width:16px;height:16px"> Allow Printing
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.875rem;color:var(--text-secondary)">
+                <input type="checkbox" id="permCopy" style="accent-color:var(--brand-primary);width:16px;height:16px"> Allow Copy/Paste
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.875rem;color:var(--text-secondary)">
+                <input type="checkbox" id="permModify" style="accent-color:var(--brand-primary);width:16px;height:16px"> Allow Modification
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px">
+          <button class="btn btn-primary w-full" onclick="startProtect()" id="protectBtn" style="justify-content:center">
+            <i class="fa-solid fa-lock"></i> Protect PDF
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+Auth.requireLogin();
+initSidebar();
+
+(async () => {
+  const { data } = await API.get('/me');
+  if (data?.user) {
+    document.getElementById('userName').textContent = data.user.name;
+    document.getElementById('userRole').textContent = data.user.role;
+    const av = document.getElementById('sidebarAvatarMain');
+    if (av) av.textContent = data.user.name.charAt(0).toUpperCase();
+  }
+})();
+
+let selectedFile = null;
+
+initDropZone(
+  document.getElementById('dropZone'),
+  document.getElementById('fileInput'),
+  files => setFile(files[0])
+);
+
+function setFile(file) {
+  if (!file || !file.name.toLowerCase().endsWith('.pdf')) { Toast.warning('Select a PDF file'); return; }
+  selectedFile = file;
+  document.getElementById('selectedFileName').textContent = file.name;
+  document.getElementById('selectedFileSize').textContent = formatBytes(file.size);
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('configSection').style.display = 'block';
+}
+
+function resetTool() {
+  selectedFile = null;
+  document.getElementById('uploadSection').style.display = 'block';
+  document.getElementById('configSection').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+async function startProtect() {
+  if (!selectedFile) return;
+
+  const userPwd  = document.getElementById('userPwd').value;
+  const ownerPwd = document.getElementById('ownerPwd').value;
+
+  if (!userPwd) { Toast.warning('Enter a user password'); return; }
+
+  const btn = document.getElementById('protectBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Protecting…';
+
+  const form = new FormData();
+  form.append('file',       selectedFile);
+  form.append('userPwd',    userPwd);
+  form.append('ownerPwd',   ownerPwd || userPwd);
+  form.append('permPrint',  document.getElementById('permPrint').checked  ? '1' : '0');
+  form.append('permCopy',   document.getElementById('permCopy').checked   ? '1' : '0');
+  form.append('permModify', document.getElementById('permModify').checked ? '1' : '0');
+
+  const token = Auth.getToken();
+  let response;
+
+  try {
+    response = await fetch('index.php/protect', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: form,
+    });
+  } catch {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-lock"></i> Protect PDF';
+    Toast.error('Network error');
+    return;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-lock"></i> Protect PDF';
+
+  if (response.ok) {
+    const blob = await response.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'protected_' + selectedFile.name;
+    a.click();
+    URL.revokeObjectURL(url);
+    Toast.success('PDF protected and downloaded!');
+  } else {
+    const data = await response.json().catch(() => ({}));
+    Toast.error(data.message || 'Protection failed');
+  }
+}
+</script>
+</body>
+</html>

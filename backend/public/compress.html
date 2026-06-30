@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compress PDF — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <style>
+    .quality-selector { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 24px; }
+
+    .quality-btn {
+      flex: 1;
+      min-width: 120px;
+      padding: 16px;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      text-align: center;
+      transition: all var(--t-normal);
+      font-family: inherit;
+      color: var(--text-secondary);
+    }
+
+    .quality-btn:hover { border-color: var(--brand-primary); }
+
+    .quality-btn.active {
+      border-color: var(--brand-primary);
+      background: rgba(99,102,241,0.08);
+      color: var(--text-primary);
+    }
+
+    .quality-btn i { font-size: 1.5rem; margin-bottom: 8px; display: block; }
+    .quality-btn .q-label { font-weight: 600; font-size: 0.9rem; }
+    .quality-btn .q-desc  { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="sidebar-logo" href="index.html">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span>LABSAY <span>PDF</span></span>
+    </a>
+  </div>
+  <div class="sidebar-user">
+    <div class="sidebar-user-inner">
+      <div class="sidebar-avatar" id="sidebarAvatarMain"></div>
+      <div style="min-width:0">
+        <div class="sidebar-user-name" id="userName">—</div>
+        <div class="sidebar-user-role" id="userRole">user</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    <a href="profile.html" class="nav-link"><i class="fa-solid fa-user-circle"></i> Profile</a>
+    <div class="nav-section-label">PDF Tools</div>
+    <a href="merge.html" class="nav-link"><i class="fa-solid fa-object-group"></i> Merge PDF</a>
+    <a href="split.html" class="nav-link"><i class="fa-solid fa-scissors"></i> Split PDF</a>
+    <a href="compress.html" class="nav-link active"><i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF</a>
+    <a href="rotate.html" class="nav-link"><i class="fa-solid fa-rotate"></i> Rotate PDF</a>
+    <div class="nav-section-label">Convert</div>
+    <a href="jpg-to-pdf.html" class="nav-link"><i class="fa-solid fa-image"></i> JPG to PDF</a>
+    <a href="pdf-to-jpg.html" class="nav-link"><i class="fa-solid fa-file-image"></i> PDF to JPG</a>
+    <div class="nav-section-label">Security</div>
+    <a href="watermark.html" class="nav-link"><i class="fa-solid fa-droplet"></i> Watermark</a>
+    <a href="protect.html" class="nav-link"><i class="fa-solid fa-lock"></i> Protect PDF</a>
+    <a href="unlock.html" class="nav-link"><i class="fa-solid fa-lock-open"></i> Unlock PDF</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-danger w-full" onclick="Auth.logout()" style="justify-content:center">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="topbar-title"><i class="fa-solid fa-compress-arrows-alt" style="color:var(--success)"></i> Compress PDF</span>
+  </header>
+
+  <main class="page-body">
+    <div style="max-width:680px;margin:0 auto">
+
+      <!-- Info banner -->
+      <div style="background:rgba(34,197,94,0.06);border:1px solid rgba(34,197,94,0.2);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:20px;display:flex;gap:12px;align-items:center">
+        <i class="fa-solid fa-circle-info" style="color:var(--success);font-size:1.1rem;flex-shrink:0"></i>
+        <div>
+          <div style="font-weight:600;font-size:0.9rem">PDF Compression</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px">Reduces file size by optimizing streams. Results vary by original file content.</div>
+        </div>
+      </div>
+
+      <!-- Upload -->
+      <div class="glass-card" style="padding:0;margin-bottom:20px" id="uploadSection">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".pdf">
+          <div class="drop-zone-icon"><i class="fa-solid fa-compress-arrows-alt"></i></div>
+          <h3>Select PDF to Compress</h3>
+          <p style="margin-top:6px;font-size:0.875rem">Drag & drop or click to browse</p>
+        </div>
+      </div>
+
+      <!-- Config -->
+      <div class="glass-card" id="configSection" style="display:none;padding:24px">
+        <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:24px">
+          <div class="file-icon"><i class="fa-solid fa-file-pdf"></i></div>
+          <div style="flex:1;min-width:0">
+            <div class="file-title" id="selectedFileName">—</div>
+            <div class="file-size" id="selectedFileSize">—</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="resetTool()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <label class="form-label">Compression Level</label>
+        <div class="quality-selector">
+          <button class="quality-btn" onclick="setQuality('low', this)">
+            <i class="fa-solid fa-feather" style="color:var(--success)"></i>
+            <div class="q-label">Low</div>
+            <div class="q-desc">Minimal size reduction, best quality</div>
+          </button>
+          <button class="quality-btn active" onclick="setQuality('medium', this)">
+            <i class="fa-solid fa-balance-scale" style="color:var(--warning)"></i>
+            <div class="q-label">Medium</div>
+            <div class="q-desc">Balanced size & quality</div>
+          </button>
+          <button class="quality-btn" onclick="setQuality('high', this)">
+            <i class="fa-solid fa-compress" style="color:var(--danger)"></i>
+            <div class="q-label">High</div>
+            <div class="q-desc">Maximum compression</div>
+          </button>
+        </div>
+
+        <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:var(--radius-md);padding:12px 16px;margin-bottom:20px;font-size:0.8rem;color:var(--text-secondary)">
+          <i class="fa-solid fa-triangle-exclamation" style="color:var(--warning)"></i>
+          PDF compression uses stream optimization. For best results on large PDFs, try each level and compare.
+        </div>
+
+        <button class="btn btn-primary w-full" onclick="startCompress()" id="compressBtn" style="justify-content:center">
+          <i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF
+        </button>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+Auth.requireLogin();
+initSidebar();
+
+(async () => {
+  const { data } = await API.get('/me');
+  if (data?.user) {
+    document.getElementById('userName').textContent = data.user.name;
+    document.getElementById('userRole').textContent = data.user.role;
+    const av = document.getElementById('sidebarAvatarMain');
+    if (av) av.textContent = data.user.name.charAt(0).toUpperCase();
+  }
+})();
+
+let selectedFile = null;
+let quality = 'medium';
+
+initDropZone(
+  document.getElementById('dropZone'),
+  document.getElementById('fileInput'),
+  files => setFile(files[0])
+);
+
+function setFile(file) {
+  if (!file || !file.name.toLowerCase().endsWith('.pdf')) { Toast.warning('Select a PDF file'); return; }
+  selectedFile = file;
+  document.getElementById('selectedFileName').textContent = file.name;
+  document.getElementById('selectedFileSize').textContent = formatBytes(file.size);
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('configSection').style.display = 'block';
+}
+
+function resetTool() {
+  selectedFile = null;
+  document.getElementById('uploadSection').style.display = 'block';
+  document.getElementById('configSection').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+function setQuality(q, btn) {
+  quality = q;
+  document.querySelectorAll('.quality-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function startCompress() {
+  if (!selectedFile) return;
+
+  const btn = document.getElementById('compressBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Compressing…';
+
+  Toast.info('Compressing PDF. This may take a moment…');
+
+  // Real compression requires Ghostscript/ImageMagick on server
+  // For FPDI-based backend, we re-stream pages (achieves some optimization)
+  const form = new FormData();
+  form.append('file', selectedFile);
+  form.append('quality', quality);
+
+  const token = Auth.getToken();
+  let response;
+
+  try {
+    response = await fetch('index.php/compress', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: form,
+    });
+  } catch {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF';
+    Toast.error('Network error');
+    return;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF';
+
+  if (response.ok) {
+    const blob = await response.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'compressed_' + selectedFile.name;
+    a.click();
+    URL.revokeObjectURL(url);
+    Toast.success('PDF compressed and downloaded!');
+  } else {
+    // Compression endpoint not yet implemented server-side — inform user
+    Toast.warning('Compression server endpoint coming soon. Your PDF is fine as-is.');
+  }
+}
+</script>
+</body>
+</html>

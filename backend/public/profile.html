@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <style>
+    .profile-avatar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .profile-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: var(--brand-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      color: #fff;
+      font-weight: 700;
+      overflow: hidden;
+      border: 3px solid var(--border-brand);
+      position: relative;
+    }
+
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .profile-avatar-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity var(--t-fast);
+      cursor: pointer;
+      border-radius: 50%;
+    }
+
+    .profile-avatar:hover .profile-avatar-overlay { opacity: 1; }
+
+    .activity-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .activity-item:last-child { border-bottom: none; }
+
+    .activity-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--brand-primary);
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .activity-action { font-weight: 500; font-size: 0.875rem; color: var(--text-primary); }
+    .activity-detail { font-size: 0.8rem; color: var(--text-muted); }
+    .activity-time   { font-size: 0.75rem; color: var(--text-muted); margin-left: auto; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="sidebar-logo" href="index.html">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span>LABSAY <span>PDF</span></span>
+    </a>
+  </div>
+  <div class="sidebar-user">
+    <div class="sidebar-user-inner">
+      <div class="sidebar-avatar" id="sidebarAvatarMain"></div>
+      <div style="min-width:0">
+        <div class="sidebar-user-name" id="sidebarUserName">—</div>
+        <div class="sidebar-user-role" id="sidebarUserRole">user</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    <a href="profile.html" class="nav-link active"><i class="fa-solid fa-user-circle"></i> Profile</a>
+    <div class="nav-section-label">PDF Tools</div>
+    <a href="merge.html" class="nav-link"><i class="fa-solid fa-object-group"></i> Merge PDF</a>
+    <a href="split.html" class="nav-link"><i class="fa-solid fa-scissors"></i> Split PDF</a>
+    <a href="compress.html" class="nav-link"><i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF</a>
+    <a href="rotate.html" class="nav-link"><i class="fa-solid fa-rotate"></i> Rotate PDF</a>
+    <div class="nav-section-label">Convert</div>
+    <a href="jpg-to-pdf.html" class="nav-link"><i class="fa-solid fa-image"></i> JPG to PDF</a>
+    <a href="pdf-to-jpg.html" class="nav-link"><i class="fa-solid fa-file-image"></i> PDF to JPG</a>
+    <div class="nav-section-label">Security</div>
+    <a href="watermark.html" class="nav-link"><i class="fa-solid fa-droplet"></i> Watermark</a>
+    <a href="protect.html" class="nav-link"><i class="fa-solid fa-lock"></i> Protect PDF</a>
+    <a href="unlock.html" class="nav-link"><i class="fa-solid fa-lock-open"></i> Unlock PDF</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-danger w-full" onclick="Auth.logout()" style="justify-content:center">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="topbar-title"><i class="fa-solid fa-user-circle" style="color:var(--brand-primary)"></i> Profile</span>
+  </header>
+
+  <main class="page-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px;margin:0 auto">
+
+      <!-- Profile Card -->
+      <div class="glass-card" style="padding:28px">
+        <h3 style="margin-bottom:24px">Account Details</h3>
+
+        <div class="profile-avatar-wrap">
+          <label style="cursor:pointer">
+            <div class="profile-avatar" id="profileAvatar">
+              <span id="profileInitial">?</span>
+              <div class="profile-avatar-overlay">
+                <i class="fa-solid fa-camera" style="color:#fff;font-size:1.3rem"></i>
+              </div>
+            </div>
+            <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+          </label>
+          <div style="text-align:center">
+            <div style="font-weight:700;font-size:1.1rem" id="profileName">—</div>
+            <div style="color:var(--text-muted);font-size:0.85rem" id="profileEmail">—</div>
+            <span class="badge badge-primary" style="margin-top:6px" id="profileRole">user</span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;font-size:0.875rem">
+            <span style="color:var(--text-muted)">Member since</span>
+            <span id="profileJoined">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.875rem">
+            <span style="color:var(--text-muted)">Storage used</span>
+            <span><span id="profileStorageUsed">0 B</span> / <span id="profileStorageLimit">512 MB</span></span>
+          </div>
+          <div class="progress" style="margin-top:4px">
+            <div class="progress-bar" id="profileStorageBar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Change Password -->
+      <div class="glass-card" style="padding:28px">
+        <h3 style="margin-bottom:20px">Change Password</h3>
+
+        <div id="pwdError" class="auth-error" style="margin-bottom:16px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:var(--radius-md);padding:10px 14px;color:#f87171;font-size:0.875rem;display:none"></div>
+
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <input id="currentPwd" type="password" class="form-control" placeholder="••••••••">
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Password</label>
+            <input id="newPwd" type="password" class="form-control" placeholder="Min. 6 characters">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm New Password</label>
+            <input id="confirmPwd" type="password" class="form-control" placeholder="Repeat new password">
+          </div>
+          <button class="btn btn-primary" onclick="changePassword()" id="pwdBtn">
+            <i class="fa-solid fa-key"></i> Update Password
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="glass-card" style="padding:28px;grid-column:1/-1">
+        <h3 style="margin-bottom:20px">Recent Activity</h3>
+        <div id="activityList">
+          <div style="text-align:center;padding:20px;color:var(--text-muted)">Loading…</div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+Auth.requireLogin();
+initSidebar();
+
+const actionLabels = {
+  login:           { icon: 'fa-arrow-right-to-bracket', color: 'var(--info)'    },
+  register:        { icon: 'fa-user-plus',              color: 'var(--success)' },
+  upload:          { icon: 'fa-upload',                 color: 'var(--brand-primary)' },
+  merge:           { icon: 'fa-object-group',           color: 'var(--success)' },
+  split:           { icon: 'fa-scissors',               color: 'var(--brand-accent)' },
+  delete:          { icon: 'fa-trash',                  color: 'var(--danger)'  },
+  rename:          { icon: 'fa-pen',                    color: 'var(--warning)' },
+  download:        { icon: 'fa-download',               color: 'var(--info)'    },
+  change_password: { icon: 'fa-key',                    color: 'var(--warning)' },
+  duplicate:       { icon: 'fa-copy',                   color: 'var(--brand-primary)' },
+};
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const [meRes, actRes] = await Promise.all([
+    API.get('/me'),
+    API.get('/activity'),
+  ]);
+
+  if (!meRes.ok || !meRes.data.success) { Auth.logout(); return; }
+
+  const u = meRes.data.user;
+
+  document.getElementById('profileName').textContent  = u.name;
+  document.getElementById('profileEmail').textContent = u.email;
+  document.getElementById('profileRole').textContent  = u.role;
+  document.getElementById('profileInitial').textContent = u.name.charAt(0).toUpperCase();
+  document.getElementById('profileJoined').textContent  = formatDate(u.created_at);
+
+  document.getElementById('sidebarUserName').textContent = u.name;
+  document.getElementById('sidebarUserRole').textContent = u.role;
+  const av = document.getElementById('sidebarAvatarMain');
+  if (av) {
+    if (u.avatar) {
+      av.innerHTML = `<img src="assets/images/avatars/${u.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+    } else {
+      av.textContent = u.name.charAt(0).toUpperCase();
+    }
+  }
+
+  if (u.avatar) {
+    document.getElementById('profileAvatar').innerHTML = `
+      <img src="assets/images/avatars/${u.avatar}" alt="">
+      <label style="position:absolute;inset:0;cursor:pointer">
+        <div class="profile-avatar-overlay"><i class="fa-solid fa-camera" style="color:#fff;font-size:1.3rem"></i></div>
+        <input type="file" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+      </label>
+    `;
+  }
+
+  const used  = parseInt(u.storage_used)  || 0;
+  const limit = parseInt(u.storage_limit) || 536870912;
+  const pct   = Math.min(100, Math.round((used / limit) * 100));
+
+  document.getElementById('profileStorageUsed').textContent  = formatBytes(used);
+  document.getElementById('profileStorageLimit').textContent = formatBytes(limit);
+  document.getElementById('profileStorageBar').style.width   = pct + '%';
+
+  // Activity
+  const logs = actRes.data?.logs || [];
+  const listEl = document.getElementById('activityList');
+
+  if (logs.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px">No activity yet</div>';
+    return;
+  }
+
+  listEl.innerHTML = logs.map(log => {
+    const meta = actionLabels[log.action] || { icon: 'fa-circle', color: 'var(--text-muted)' };
+    return `
+      <div class="activity-item">
+        <div style="width:32px;height:32px;border-radius:50%;background:${meta.color}20;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="fa-solid ${meta.icon}" style="color:${meta.color};font-size:0.8rem"></i>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div class="activity-action">${esc(log.action.replace(/_/g, ' '))}</div>
+          ${log.detail ? `<div class="activity-detail">${esc(log.detail)}</div>` : ''}
+        </div>
+        <div class="activity-time">${formatDateTime(log.created_at)}</div>
+      </div>
+    `;
+  }).join('');
+});
+
+async function changePassword() {
+  const btn    = document.getElementById('pwdBtn');
+  const errEl  = document.getElementById('pwdError');
+  const cur    = document.getElementById('currentPwd').value;
+  const nw     = document.getElementById('newPwd').value;
+  const conf   = document.getElementById('confirmPwd').value;
+
+  errEl.style.display = 'none';
+
+  if (!cur || !nw || !conf) { showError('All password fields are required'); return; }
+  if (nw !== conf)           { showError('New passwords do not match');       return; }
+  if (nw.length < 6)         { showError('Password must be at least 6 characters'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Updating…';
+
+  const { ok, data } = await API.post('/change-password', {
+    current_password: cur,
+    new_password:     nw,
+  });
+
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-key"></i> Update Password';
+
+  if (ok && data.success) {
+    Toast.success('Password updated successfully');
+    document.getElementById('currentPwd').value = '';
+    document.getElementById('newPwd').value      = '';
+    document.getElementById('confirmPwd').value  = '';
+  } else {
+    showError(data.message || 'Update failed');
+  }
+}
+
+async function uploadAvatar(input) {
+  if (!input.files[0]) return;
+
+  const form = new FormData();
+  form.append('avatar', input.files[0]);
+
+  Toast.info('Uploading avatar…');
+
+  const { ok, data } = await API.upload('/upload-avatar', form);
+
+  if (ok && data.success) {
+    Toast.success('Avatar updated');
+    const img = document.createElement('img');
+    img.src   = 'assets/images/avatars/' + data.avatar;
+    img.style = 'width:100%;height:100%;object-fit:cover;border-radius:50%';
+    const av  = document.getElementById('profileAvatar');
+    av.innerHTML = '';
+    av.appendChild(img);
+  } else {
+    Toast.error(data.message || 'Upload failed');
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('pwdError');
+  el.textContent   = msg;
+  el.style.display = 'block';
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merge PDF — LABSAY PDF 2.0</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <style>
+    .pdf-cards { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; }
+
+    .pdf-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      transition: all var(--t-fast);
+      cursor: grab;
+      user-select: none;
+    }
+
+    .pdf-card:active { cursor: grabbing; opacity: 0.8; }
+    .pdf-card.drag-over { border-color: var(--brand-primary); background: rgba(99,102,241,0.08); }
+
+    .pdf-card-num {
+      width: 28px;
+      height: 28px;
+      background: var(--brand-gradient);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .pdf-card-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(239,68,68,0.1);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f87171;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .pdf-card-info { flex: 1; min-width: 0; }
+    .pdf-card-name { font-weight: 500; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pdf-card-size { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    .pdf-card-drag { color: var(--text-muted); cursor: grab; padding: 4px; }
+    .pdf-card-remove { color: var(--danger); background: rgba(239,68,68,0.1); border: none; border-radius: var(--radius-sm); padding: 6px 10px; cursor: pointer; transition: background var(--t-fast); }
+    .pdf-card-remove:hover { background: rgba(239,68,68,0.2); }
+
+    .merge-summary {
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .merge-summary-item { text-align: center; }
+    .merge-summary-item .val { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
+    .merge-summary-item .lbl { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    .success-screen {
+      text-align: center;
+      padding: 40px;
+      display: none;
+    }
+
+    .success-screen.visible { display: block; }
+
+    .success-icon {
+      width: 80px;
+      height: 80px;
+      background: rgba(34,197,94,0.1);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 2rem;
+      color: var(--success);
+      animation: fadeIn 0.4s ease;
+    }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="sidebar-logo" href="index.html">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <span>LABSAY <span>PDF</span></span>
+    </a>
+  </div>
+  <div class="sidebar-user">
+    <div class="sidebar-user-inner">
+      <div class="sidebar-avatar" id="sidebarAvatarMain"></div>
+      <div style="min-width:0">
+        <div class="sidebar-user-name" id="userName">—</div>
+        <div class="sidebar-user-role" id="userRole">user</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="dashboard.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    <a href="profile.html" class="nav-link"><i class="fa-solid fa-user-circle"></i> Profile</a>
+    <div class="nav-section-label">PDF Tools</div>
+    <a href="merge.html" class="nav-link active"><i class="fa-solid fa-object-group"></i> Merge PDF</a>
+    <a href="split.html" class="nav-link"><i class="fa-solid fa-scissors"></i> Split PDF</a>
+    <a href="compress.html" class="nav-link"><i class="fa-solid fa-compress-arrows-alt"></i> Compress PDF</a>
+    <a href="rotate.html" class="nav-link"><i class="fa-solid fa-rotate"></i> Rotate PDF</a>
+    <div class="nav-section-label">Convert</div>
+    <a href="jpg-to-pdf.html" class="nav-link"><i class="fa-solid fa-image"></i> JPG to PDF</a>
+    <a href="pdf-to-jpg.html" class="nav-link"><i class="fa-solid fa-file-image"></i> PDF to JPG</a>
+    <div class="nav-section-label">Security</div>
+    <a href="watermark.html" class="nav-link"><i class="fa-solid fa-droplet"></i> Watermark</a>
+    <a href="protect.html" class="nav-link"><i class="fa-solid fa-lock"></i> Protect PDF</a>
+    <a href="unlock.html" class="nav-link"><i class="fa-solid fa-lock-open"></i> Unlock PDF</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-danger w-full" onclick="Auth.logout()" style="justify-content:center">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="topbar-title"><i class="fa-solid fa-object-group" style="color:var(--brand-primary)"></i> Merge PDF Pro</span>
+  </header>
+
+  <main class="page-body">
+    <div style="max-width:760px;margin:0 auto">
+
+      <!-- Upload Zone -->
+      <div class="glass-card" style="padding:0;margin-bottom:20px" id="uploadSection">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".pdf" multiple>
+          <div class="drop-zone-icon"><i class="fa-solid fa-object-group"></i></div>
+          <h3>Add PDF Files to Merge</h3>
+          <p style="margin-top:6px;font-size:0.875rem">Drag & drop or click to select multiple PDFs</p>
+          <div style="margin-top:16px">
+            <span class="badge badge-muted">Min. 2 files required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PDF List -->
+      <div class="glass-card" id="pdfListSection" style="display:none;padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <h3>Files to Merge <span id="fileCountBadge" class="badge badge-primary" style="margin-left:8px">0</span></h3>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+            <i class="fa-solid fa-plus"></i> Add More
+            <input type="file" id="addMoreInput" accept=".pdf" multiple style="display:none">
+          </label>
+        </div>
+
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:12px">
+          <i class="fa-solid fa-grip-lines"></i> Drag cards to reorder
+        </p>
+
+        <div class="pdf-cards" id="pdfCards"></div>
+
+        <!-- Summary -->
+        <div class="merge-summary" id="mergeSummary">
+          <div class="merge-summary-item">
+            <div class="val" id="sumFiles">0</div>
+            <div class="lbl">Files</div>
+          </div>
+          <div class="merge-summary-item">
+            <div class="val" id="sumSize">0 KB</div>
+            <div class="lbl">Total Size</div>
+          </div>
+        </div>
+
+        <!-- Output name -->
+        <div class="form-group" style="margin-top:20px">
+          <label class="form-label">Output File Name</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-file-pdf input-icon"></i>
+            <input id="outputName" type="text" class="form-control" placeholder="merged_document" style="padding-left:38px">
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div id="progressSection" style="display:none;margin-top:16px">
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);margin-bottom:6px">
+            <span id="progressLabel">Merging…</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress" style="height:8px">
+            <div class="progress-bar" id="progressBar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div style="display:flex;gap:10px;margin-top:20px" id="mergeActions">
+          <button class="btn btn-secondary" onclick="clearAll()" style="flex:0">
+            <i class="fa-solid fa-trash"></i> Clear
+          </button>
+          <button class="btn btn-primary" onclick="startMerge()" id="mergeBtn" style="flex:1;justify-content:center">
+            <i class="fa-solid fa-object-group"></i> Merge PDFs
+          </button>
+        </div>
+      </div>
+
+      <!-- Success Screen -->
+      <div class="glass-card success-screen" id="successScreen">
+        <div class="success-icon"><i class="fa-solid fa-check"></i></div>
+        <h2 style="margin-bottom:8px">Merge Complete!</h2>
+        <p id="successMsg" style="margin-bottom:28px">Your PDFs have been merged successfully.</p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a id="downloadBtn" href="#" class="btn btn-primary btn-lg">
+            <i class="fa-solid fa-download"></i> Download PDF
+          </a>
+          <button class="btn btn-secondary btn-lg" onclick="mergeAnother()">
+            <i class="fa-solid fa-rotate-left"></i> Merge Another
+          </button>
+          <a href="dashboard.html" class="btn btn-secondary btn-lg">
+            <i class="fa-solid fa-gauge-high"></i> Dashboard
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script>
+Auth.requireLogin();
+initSidebar();
+
+// Load user name
+(async () => {
+  const { data } = await API.get('/me');
+  if (data?.user) {
+    document.getElementById('userName').textContent = data.user.name;
+    document.getElementById('userRole').textContent = data.user.role;
+    const av = document.getElementById('sidebarAvatarMain');
+    if (av) av.textContent = data.user.name.charAt(0).toUpperCase();
+  }
+})();
+
+let files = [];
+let dragSrc = null;
+
+// ── Drop Zone ──────────────────────────────────────────────────────────────
+
+initDropZone(
+  document.getElementById('dropZone'),
+  document.getElementById('fileInput'),
+  addFiles
+);
+
+document.getElementById('addMoreInput').addEventListener('change', function() {
+  addFiles(Array.from(this.files));
+});
+
+function addFiles(newFiles) {
+  const pdfs = newFiles.filter(f => f.name.toLowerCase().endsWith('.pdf'));
+  if (pdfs.length === 0) { Toast.warning('Only PDF files are allowed'); return; }
+  files.push(...pdfs);
+  showList();
+  renderCards();
+  Toast.info(`${pdfs.length} file${pdfs.length > 1 ? 's' : ''} added`);
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+
+function showList() {
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('pdfListSection').style.display = 'block';
+}
+
+function renderCards() {
+  const container = document.getElementById('pdfCards');
+  document.getElementById('fileCountBadge').textContent = files.length;
+  document.getElementById('sumFiles').textContent = files.length;
+  const totalSize = files.reduce((s, f) => s + f.size, 0);
+  document.getElementById('sumSize').textContent = formatBytes(totalSize);
+
+  container.innerHTML = files.map((f, i) => `
+    <div class="pdf-card" draggable="true"
+      data-index="${i}"
+      ondragstart="onDragStart(event,${i})"
+      ondragover="onDragOver(event,${i})"
+      ondrop="onDrop(event,${i})"
+      ondragend="onDragEnd()"
+    >
+      <div class="pdf-card-num">${i + 1}</div>
+      <div class="pdf-card-icon"><i class="fa-solid fa-file-pdf"></i></div>
+      <div class="pdf-card-info">
+        <div class="pdf-card-name" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div class="pdf-card-size">${formatBytes(f.size)}</div>
+      </div>
+      <i class="fa-solid fa-grip-vertical pdf-card-drag"></i>
+      <button class="pdf-card-remove" onclick="removeFile(${i})" title="Remove">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  `).join('');
+}
+
+function removeFile(i) {
+  files.splice(i, 1);
+  if (files.length === 0) { clearAll(); return; }
+  renderCards();
+}
+
+function clearAll() {
+  files = [];
+  document.getElementById('uploadSection').style.display = 'block';
+  document.getElementById('pdfListSection').style.display = 'none';
+  document.getElementById('successScreen').classList.remove('visible');
+  document.getElementById('fileInput').value = '';
+}
+
+// ── Drag & drop reorder ────────────────────────────────────────────────────
+
+function onDragStart(e, i) {
+  dragSrc = i;
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function onDragOver(e, i) {
+  e.preventDefault();
+  document.querySelectorAll('.pdf-card').forEach(c => c.classList.remove('drag-over'));
+  if (i !== dragSrc) e.currentTarget.classList.add('drag-over');
+}
+
+function onDrop(e, i) {
+  e.preventDefault();
+  if (dragSrc === null || dragSrc === i) return;
+  const moved = files.splice(dragSrc, 1)[0];
+  files.splice(i, 0, moved);
+  dragSrc = null;
+  renderCards();
+}
+
+function onDragEnd() {
+  document.querySelectorAll('.pdf-card').forEach(c => c.classList.remove('drag-over'));
+  dragSrc = null;
+}
+
+// ── Merge ──────────────────────────────────────────────────────────────────
+
+async function startMerge() {
+  if (files.length < 2) { Toast.warning('Please add at least 2 PDF files'); return; }
+
+  const btn   = document.getElementById('mergeBtn');
+  const prog  = document.getElementById('progressSection');
+  const bar   = document.getElementById('progressBar');
+  const label = document.getElementById('progressLabel');
+  const pct   = document.getElementById('progressPct');
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Merging…';
+  prog.style.display = 'block';
+
+  // Animated progress (fake while uploading)
+  let progress = 0;
+  const ticker = setInterval(() => {
+    progress = Math.min(progress + Math.random() * 6, 90);
+    bar.style.width = progress + '%';
+    pct.textContent = Math.round(progress) + '%';
+  }, 200);
+
+  const form = new FormData();
+  files.forEach(f => form.append('files[]', f));
+
+  const name = document.getElementById('outputName').value.trim() || 'merged_document';
+  form.append('pdfName', name);
+
+  const { ok, data } = await API.upload('/merge', form);
+
+  clearInterval(ticker);
+  bar.style.width = '100%';
+  pct.textContent = '100%';
+  label.textContent = ok && data.success ? 'Done!' : 'Failed';
+
+  setTimeout(() => {
+    prog.style.display = 'none';
+    bar.style.width = '0%';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-object-group"></i> Merge PDFs';
+
+    if (ok && data.success) {
+      document.getElementById('pdfListSection').style.display = 'none';
+      const screen = document.getElementById('successScreen');
+      screen.classList.add('visible');
+      document.getElementById('successMsg').textContent =
+        `${files.length} PDFs merged → ${data.merged_file} (${formatBytes(data.file_size)}, ${data.page_count} pages)`;
+      const token = Auth.getToken();
+      document.getElementById('downloadBtn').href = `index.php/download?id=latest&token=${token}`;
+    } else {
+      Toast.error(data.message || 'Merge failed');
+    }
+  }, 500);
+}
+
+function mergeAnother() {
+  files = [];
+  document.getElementById('successScreen').classList.remove('visible');
+  document.getElementById('uploadSection').style.display = 'block';
+  document.getElementById('pdfListSection').style.display = 'none';
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
